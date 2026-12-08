@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#07110c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1969,7 +1971,7 @@ const JOIN_URL = location.origin + location.pathname + "#join";
 let qrLib = null;
 function loadQR() {
   if (qrLib) return qrLib;
-  qrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = () => res(window.qrcode); sc.onerror = rej; document.head.appendChild(sc); });
+  qrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "qrcode.js"; sc.onload = () => res(window.qrcode); sc.onerror = rej; document.head.appendChild(sc); });
   return qrLib;
 }
 function qrMatrix(q) { const n = q.getModuleCount(), m = []; for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(q.isDark(r, c)); m.push(row); } return m; }

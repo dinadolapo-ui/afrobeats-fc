@@ -697,6 +697,7 @@ body.rv-open { overflow: hidden; }
 .fb-item.done{opacity:.55}
 .fb-text{margin:0 0 6px;white-space:pre-wrap}
 .fb-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.field-note{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
 
 </style>
 </head>
@@ -984,7 +985,7 @@ body.rv-open { overflow: hidden; }
         <div class="form-grid two">
           <div class="field"><label for="meCName">Name</label><input class="input" id="meCName" maxlength="80"></div>
           <div class="field"><label for="meCRel">Relationship</label><input class="input" id="meCRel" maxlength="40" placeholder="e.g. Partner"></div>
-          <div class="field"><label for="meCPhone">Phone</label><input class="input" type="tel" id="meCPhone" maxlength="30"></div>
+          <div class="field"><label for="meCPhone">Phone</label><input class="input" type="tel" id="meCPhone" maxlength="30" aria-describedby="meCPhoneNote"><small class="field-note" id="meCPhoneNote"></small></div>
         </div>
         <div class="row"><button class="btn btn-gold" type="submit">Save my details</button><button class="btn btn-ghost" type="button" id="signOut">Sign out</button></div>
       </form>
@@ -1604,6 +1605,9 @@ function renderMe() {
   const r = S.register.mine;
   Object.entries(ME).forEach(([id, k]) => $(id).value = r[k] || "");
   $("meNick").placeholder = r.memberName;
+  // The saved number is kept private: show that one is saved, and let them type a new one to replace it
+  $("meCPhone").placeholder = r.contactPhoneEnd ? "Saved ✓  ending …" + r.contactPhoneEnd : "";
+  $("meCPhoneNote").textContent = r.contactPhoneEnd ? "Hidden for privacy: only organisers can see it. Type a new number to change it." : "";
 }
 $("meForm").addEventListener("submit", async e => {
   e.preventDefault();

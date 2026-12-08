@@ -675,9 +675,15 @@ body.rv-open { overflow: hidden; }
 .about-contact { margin-top: 26px; }
 
 .squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
-.sq{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
-.sq-ini{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:rgba(240,193,75,.16);color:var(--gold,#f0c14b)}
-.sq-txt{min-width:0}.sq-txt b{font-size:14px}.sq-txt small{display:block;color:var(--muted,#9aa);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.sq-txt{min-width:0}.sq-txt b{font-size:14px}.sq-txt small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq-x{position:absolute;top:4px;right:4px;width:26px;height:26px}
+.avatar{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:700;font-size:13px;background:rgba(242,193,78,.16);color:var(--gold)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-sm{width:24px;height:24px;font-size:9px;margin-right:8px;vertical-align:middle;display:inline-grid}
+.avatar-lg{width:84px;height:84px;font-size:26px}
+.me-photo{display:flex;align-items:center;gap:16px}.me-photo h2{margin-bottom:4px}
+.photo-card label.btn{cursor:pointer}.photo-card .busy{opacity:.6;pointer-events:none}
 
 </style>
 </head>
@@ -938,6 +944,12 @@ body.rv-open { overflow: hidden; }
     <section class="view" id="v-me" aria-labelledby="h-me">
       <header class="view-head"><p class="eyebrow">You</p><h1 id="h-me">My details</h1>
         <p>Only you and the club organisers can see these. Your nickname shows on team sheets; your position helps balance the teams.</p></header>
+      <div class="card photo-card">
+        <div class="me-photo"><span class="avatar avatar-lg" id="mePhoto" aria-hidden="true"></span>
+          <div><h2>Your photo</h2><p class="muted-note">Shows next to your name in the squad list and on team sheets. Only signed-in members can see it.</p>
+            <div class="row"><label class="btn btn-gold btn-sm" for="photoFile" id="photoBtn">Add a photo</label><input type="file" id="photoFile" accept="image/*" hidden>
+              <button class="btn btn-ghost btn-sm" type="button" id="photoRemove" hidden>Remove</button></div></div></div>
+      </div>
       <form class="card" id="meForm" novalidate>
         <div class="form-grid two">
           <div class="field"><label for="meNick">Nickname <span class="hint">· shown on team sheets</span></label><input class="input" id="meNick" maxlength="30"></div>
@@ -1211,7 +1223,7 @@ function render() {
   $("signOutTop").hidden = false;
   renderHello();
   document.querySelectorAll(".org-only").forEach(el => el.hidden = !org);
-  renderMatchday(); renderTeams(); renderSeason(); renderAwards(); renderAbout(); renderClub(); renderSquad(); renderMe(); if (org) { renderPlayers(); renderJoinRequests(); renderQR(); }
+  renderMatchday(); renderTeams(); renderSeason(); renderAwards(); renderAbout(); renderClub(); renderSquad(); renderMe(); renderMyPhoto(); loadPhotos(); if (org) { renderPlayers(); renderJoinRequests(); renderQR(); }
 }
 
 /* ---------- matchday ---------- */
@@ -1300,7 +1312,7 @@ function renderTeams() {
   const posName = { GK: "GK", DEF: "DEF", MID: "MID", ATT: "ATT" };
   $("teamsBox").innerHTML = '<div class="teams">' + t.list.map(team =>
     '<div class="team ' + team.name.toLowerCase() + '"><div class="team-head">' + esc(team.name) + ' bibs<span class="n">' + team.players.length + ' players</span></div><ol>' +
-      team.players.map(p => '<li>' + esc(p.name) + (p.position ? '<span class="pos">' + posName[p.position] + '</span>' : "") + '</li>').join("") +
+      team.players.map(p => '<li>' + avatar(p.mid, p.name, "avatar-sm") + esc(p.name) + (p.position ? '<span class="pos">' + posName[p.position] + '</span>' : "") + '</li>').join("") +
     '</ol></div>').join("") + '</div>';
 }
 
@@ -1442,11 +1454,70 @@ function renderSquad() {
   const all = S.squad || [], q = clean($("squadSearch").value).toLowerCase();
   $("squadCount").textContent = all.length || "";
   const rows = all.filter(p => !q || (p.name + " " + p.nickname + " " + p.position).toLowerCase().includes(q));
-  $("squadBox").innerHTML = rows.map(p => '<div class="sq"><span class="sq-ini" aria-hidden="true">' + esc(p.name.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase()) + '</span><span class="sq-txt"><b>' + esc(p.name) + '</b>' +
-    (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + '<small>' + esc([p.nickname && "“" + p.nickname + "”", ({ GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" })[p.position]].filter(Boolean).join(" · ") || "\u00a0") + '</small></span></div>').join("") ||
+  $("squadBox").innerHTML = rows.map(p => '<div class="sq">' + avatar(p.id, p.name) + '<span class="sq-txt"><b>' + esc(p.name) + '</b>' +
+    (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + '<small>' + esc([p.nickname && "“" + p.nickname + "”", ({ GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" })[p.position]].filter(Boolean).join(" · ") || "\u00a0") + '</small></span>' + (S.me.organiser && PHOTOS[p.id] ? '<button type="button" class="icon-btn sq-x" data-act="removePhoto" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '\'s photo" title="Remove photo">' + ICON_X + '</button>' : "") + '</div>').join("") ||
     '<p class="empty">No one matches.</p>';
 }
 $("squadSearch").addEventListener("input", renderSquad);
+
+/* ---------- member photos ---------- */
+let PHOTOS = {}, photosSig = null, photosBusy = false;
+const avInitials = n => esc(String(n || "").split(/\s+/).map(w => (w.match(/[A-Za-z0-9]/) || [""])[0]).join("").slice(0, 2).toUpperCase() || "•");
+function avatar(id, name, cls) {
+  const src = id && PHOTOS[id];
+  return '<span class="avatar ' + (cls || "") + '" aria-hidden="true">' + (src ? '<img src="' + esc(src) + '" alt="">' : avInitials(name)) + '</span>';
+}
+// Photos come in one separate call, and only again when someone's photo changes
+async function loadPhotos() {
+  const sig = (S.squad || []).filter(p => p.photo).map(p => p.id + ":" + p.photo).join(",");
+  if (sig === photosSig || photosBusy) return;
+  photosBusy = true;
+  try {
+    const out = await api("photos");
+    PHOTOS = out.photos || {}; photosSig = sig;
+    renderSquad(); renderTeams(); renderMyPhoto();
+  } catch (e) { /* the initials stay */ }
+  finally { photosBusy = false; }
+}
+function renderMyPhoto() {
+  const has = !!PHOTOS[S.me.id];
+  $("mePhoto").outerHTML = avatar(S.me.id, S.me.name, "avatar-lg").replace('<span class="avatar', '<span id="mePhoto" class="avatar');
+  $("photoBtn").textContent = has ? "Change photo" : "Add a photo";
+  $("photoRemove").hidden = !has;
+}
+// Crop to a square and shrink on the phone, so the upload is small
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const size = 192, c = document.createElement("canvas"); c.width = c.height = size;
+      const s = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - s) / 2, y = (img.naturalHeight - s) / 2.6;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, size, size);
+      g.drawImage(img, x, Math.max(0, y), s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      let q = 0.82, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 38000 && q > 0.4) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't a photo we can read. Try a JPEG or PNG.")); };
+    img.src = url;
+  });
+}
+$("photoFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const btn = $("photoBtn"); btn.classList.add("busy"); btn.textContent = "Uploading…";
+  try {
+    const data = await shrinkPhoto(f);
+    await api("setPhoto", { photo: data });
+    PHOTOS[S.me.id] = data; photosSig = null; await loadPhotos();
+    toast("Photo saved. Looking good!");
+  } catch (err) { toast(err.message, true); }
+  finally { btn.classList.remove("busy"); renderMyPhoto(); }
+});
+$("photoRemove").addEventListener("click", async e => {
+  if (await act("setPhoto", { photo: "" }, "Photo removed.", e.currentTarget)) { delete PHOTOS[S.me.id]; photosSig = null; renderSquad(); renderTeams(); renderMyPhoto(); }
+});
 $("noticeForm").addEventListener("submit", async e => { e.preventDefault(); if (await act("setNotice", { text: $("noticeText").value }, "Notice saved.", e.submitter)) noticeDirty = false; });
 $("fixtureForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1497,6 +1568,7 @@ document.addEventListener("click", async e => {
   else if (a === "poll") act("poll", { answer: b.dataset.answer }, { yes: "You're in! See you on the pitch.", maybe: "Marked as maybe.", no: "Thanks for letting us know." }[b.dataset.answer], b);
   else if (a === "addMember") act("addMember", { id: b.dataset.id }, b.dataset.name + " added as a Yes.", b);
   else if (a === "leave") act("leave", null, "You've been taken off the list.", b);
+  else if (a === "removePhoto") { if (b.dataset.confirm) { delete PHOTOS[b.dataset.id]; act("removePhoto", { id: b.dataset.id }, "Photo removed.", b); } else { b.dataset.confirm = "1"; b.style.color = "var(--bad)"; toast("Tap again to remove this photo."); setTimeout(() => { delete b.dataset.confirm; b.style.cssText = ""; }, 3000); } }
   else if (a === "setPaid") act("setPaid", { id: b.dataset.id, paid: !!b.dataset.paid }, null, b);
   else if (a === "removeSignup") { if (b.dataset.confirm) act("removeSignup", { id: b.dataset.id }, "Player removed.", b); else { b.dataset.confirm = "1"; b.style.borderColor = "var(--bad)"; b.style.color = "var(--bad)"; toast("Tap again to remove this player."); setTimeout(() => { delete b.dataset.confirm; b.style.cssText = ""; }, 3000); } }
   else if (a === "pickTeams") act("pickTeams", null, "Teams picked.", b);

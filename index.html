@@ -685,6 +685,19 @@ body.rv-open { overflow: hidden; }
 .me-photo{display:flex;align-items:center;gap:16px}.me-photo h2{margin-bottom:4px}
 .photo-card label.btn{cursor:pointer}.photo-card .busy{opacity:.6;pointer-events:none}
 
+.member-warn{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid;font-size:14px}
+.member-warn.due{background:rgba(255,138,122,.1);border-color:rgba(255,138,122,.45)}
+.member-warn.renew{background:rgba(242,193,78,.1);border-color:rgba(242,193,78,.45)}
+.member-warn p{margin:0}
+.tag-due{background:rgba(255,138,122,.15);color:var(--bad)}
+.member-card p{margin:0}
+.fb-card textarea{width:100%;margin:10px 0;resize:vertical}
+.fb-card .check{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin-bottom:12px}.fb-card .check input{margin-top:3px;flex:none}
+.fb-item{padding:10px 0;border-top:1px solid var(--line)}.fb-item:first-child{border-top:0}
+.fb-item.done{opacity:.55}
+.fb-text{margin:0 0 6px;white-space:pre-wrap}
+.fb-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -927,6 +940,14 @@ body.rv-open { overflow: hidden; }
       </form>
       <div class="card"><h2>Upcoming fixtures</h2><div id="fixturesBox"></div></div>
       <div class="card"><h2>The squad <span class="count" id="squadCount"></span></h2><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" type="search" id="squadSearch" placeholder="Search the squad" aria-label="Search the squad"></div><div class="squad" id="squadBox"></div></div>
+      <form class="card fb-card" id="fbForm" novalidate>
+        <h2>Suggestions &amp; feedback</h2>
+        <p class="muted-note">Got an idea for the club or the app, or something we could do better? Tell the organisers here.</p>
+        <textarea class="input" id="fbText" maxlength="1500" rows="4" aria-label="Your suggestion or feedback" placeholder="e.g. Can we start 15 minutes earlier on Saturdays?"></textarea>
+        <label class="check"><input type="checkbox" id="fbAnon"><span>Send anonymously <span class="muted">· organisers won't see your name</span></span></label>
+        <div class="row"><button class="btn btn-gold btn-sm" type="submit">Send</button></div>
+      </form>
+      <div class="card org-only" id="fbAdmin" hidden><h2>Feedback from members <span class="count" id="fbCount"></span></h2><div id="fbList"></div></div>
       <div class="card contact-card"><h2>Contact the club</h2><a class="contact-row" href="mailto:info@afrobeatsfc.co.uk"><span class="contact-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span class="contact-txt"><b>info@afrobeatsfc.co.uk</b><small>General enquiries, sponsorship and club business</small></span></a><a class="contact-row" href="mailto:media@afrobeatsfc.co.uk"><span class="contact-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="contact-txt"><b>media@afrobeatsfc.co.uk</b><small>Photos, videos and press</small></span></a></div>
       <form class="card org-only" id="fixtureForm" hidden novalidate>
         <h2>Add a fixture</h2>
@@ -944,6 +965,7 @@ body.rv-open { overflow: hidden; }
     <section class="view" id="v-me" aria-labelledby="h-me">
       <header class="view-head"><p class="eyebrow">You</p><h1 id="h-me">My details</h1>
         <p>Only you and the club organisers can see these. Your nickname shows on team sheets; your position helps balance the teams.</p></header>
+      <div id="memberCard"></div>
       <div class="card photo-card">
         <div class="me-photo"><span class="avatar avatar-lg" id="mePhoto" aria-hidden="true"></span>
           <div><h2>Your photo</h2><p class="muted-note">Shows next to your name in the squad list and on team sheets. Only signed-in members can see it.</p>
@@ -987,7 +1009,7 @@ body.rv-open { overflow: hidden; }
       </div>
       <div class="card">
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" type="search" id="regSearch" placeholder="Search players" aria-label="Search players"></div>
-        <div class="table-wrap"><table class="reg"><thead><tr><th>Member</th><th>Nickname</th><th>Position</th><th>Birthday</th><th>Emergency contact</th><th>PIN</th></tr></thead><tbody id="regBody"></tbody></table></div>
+        <div class="table-wrap"><table class="reg"><thead><tr><th>Member</th><th>Nickname</th><th>Position</th><th>Birthday</th><th>Emergency contact</th><th>Membership</th><th>PIN</th></tr></thead><tbody id="regBody"></tbody></table></div>
         <p class="muted-note">Forgotten PIN? Tap <b>Reset</b> next to the member: they choose a new PIN next time they sign in. To make someone an organiser, tick their row in the <b>Organiser</b> column of the Members tab in the Google Sheet.</p>
       </div>
     </section>
@@ -1233,7 +1255,7 @@ function render() {
   $("signOutTop").hidden = false;
   renderHello();
   document.querySelectorAll(".org-only").forEach(el => el.hidden = !org);
-  renderMatchday(); renderTeams(); renderSeason(); renderAwards(); renderAbout(); renderClub(); renderSquad(); renderMe(); renderMyPhoto(); loadPhotos(); if (org) { renderPlayers(); renderJoinRequests(); renderQR(); }
+  renderMatchday(); renderTeams(); renderSeason(); renderAwards(); renderAbout(); renderClub(); renderSquad(); renderMe(); renderMyPhoto(); renderMembership(); renderFeedback(); loadPhotos(); if (org) { renderPlayers(); renderJoinRequests(); renderQR(); }
 }
 
 /* ---------- matchday ---------- */
@@ -1470,6 +1492,39 @@ function renderSquad() {
 }
 $("squadSearch").addEventListener("input", renderSquad);
 
+/* ---------- membership ---------- */
+const fmtIso = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+function membershipBanner() {
+  const m = S.me.membership; if (!m) return "";
+  if (m.status === "due") return '<div class="member-warn due"><p><b>Your membership isn\'t paid yet.</b> Membership for ' + esc(m.label) + ' is ' + esc(m.fee) + '. Please pay an organiser or the club account, then ask them to mark you as paid.</p></div>';
+  if (m.status === "expired") return '<div class="member-warn due"><p><b>Your membership has ended</b> (it ran to ' + esc(fmtIso(m.until)) + '). Please renew with an organiser to keep playing.</p></div>';
+  if (m.status === "renew") return '<div class="member-warn renew"><p><b>Your membership ends on ' + esc(fmtIso(m.until)) + '.</b> Renew with an organiser to keep playing next season.</p></div>';
+  return "";
+}
+function renderMembership() {
+  const m = S.me.membership; if (!m) { $("memberCard").innerHTML = ""; return; }
+  const paid = m.status === "paid" || m.status === "renew";
+  $("memberCard").innerHTML = '<div class="card member-card ' + (paid ? "ok" : "due") + '"><h2>Membership</h2><p>' +
+    (paid ? '<span class="tag tag-paid">Paid</span> ' + esc(m.label) + '. Valid until ' + esc(fmtIso(m.until)) + '.'
+          : '<span class="tag tag-due">' + (m.status === "expired" ? "Ended" : "Not paid") + '</span> ' + esc(m.label) + ': ' + esc(m.fee) + '. Pay an organiser or the club account.') + '</p></div>';
+}
+
+/* ---------- feedback ---------- */
+function renderFeedback() {
+  if (!S.me.organiser) return;
+  const list = S.feedback || [], open = list.filter(f => !f.done).length;
+  $("fbCount").textContent = open ? open + " new" : "";
+  $("fbList").innerHTML = list.length ? list.map(f => '<div class="fb-item' + (f.done ? " done" : "") + '"><p class="fb-text">' + esc(f.text) + '</p><div class="fb-meta"><span>' + esc(f.from) + ' · ' +
+    esc(new Date(f.sent).toLocaleDateString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + '</span><button class="btn btn-ghost btn-xs" type="button" data-act="fbDone" data-id="' + esc(f.id) + '">' + (f.done ? "Reopen" : "Mark done") + '</button></div></div>').join("")
+    : '<p class="empty">No feedback yet.</p>';
+}
+$("fbForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("fbText").value.trim();
+  if (text.length < 3) { toast("Write your suggestion or feedback first.", true); $("fbText").focus(); return; }
+  if (await act("sendFeedback", { text, anon: $("fbAnon").checked }, "Thanks! Your feedback has been sent to the organisers.", e.submitter)) { $("fbText").value = ""; $("fbAnon").checked = false; }
+});
+
 /* ---------- member photos ---------- */
 let PHOTOS = {}, photosSig = null, photosBusy = false;
 const avInitials = n => esc(String(n || "").split(/\s+/).map(w => (w.match(/[A-Za-z0-9]/) || [""])[0]).join("").slice(0, 2).toUpperCase() || "•");
@@ -1560,13 +1615,14 @@ $("meForm").addEventListener("submit", async e => {
 function renderPlayers() {
   const all = S.register.all || [], q = clean($("regSearch").value).toLowerCase();
   const done = all.filter(p => p.done).length;
-  $("regSummary").textContent = done + " of " + all.length + " members have filled in their details. Keep this private: it holds birthdays and emergency contacts.";
+  $("regSummary").textContent = done + " of " + all.length + " members have filled in their details. " + all.filter(p => p.paid).length + " of " + all.length + " have paid membership for October 2026 – October 2027. Keep this private: it holds birthdays and emergency contacts.";
   const rows = all.filter(p => !q || (p.member + " " + p.nickname + " " + p.fullName).toLowerCase().includes(q));
   const cell = v => v ? "<td>" + esc(v) + "</td>" : '<td class="missing">—</td>';
   $("regBody").innerHTML = rows.map(p => "<tr><td><b>" + esc(p.member) + "</b>" + (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + (p.fullName ? "<br><span class=\"muted\">" + esc(p.fullName) + "</span>" : "") + "</td>" +
     cell(p.nickname) + cell(p.position) + cell(p.dob) + cell([p.contactName, p.contactRelation && "(" + p.contactRelation + ")", p.contactPhone].filter(Boolean).join(" ")) +
+    '<td class="pin-cell">' + (p.paid ? '<span class="tag tag-paid">Paid</span> <button class="btn btn-ghost btn-xs" type="button" data-act="setMembership" data-id="' + esc(p.id) + '" data-name="' + esc(p.member) + '">Undo</button>' : '<span class="tag tag-due">Not paid</span> <button class="btn btn-ghost btn-xs" type="button" data-act="setMembership" data-id="' + esc(p.id) + '" data-name="' + esc(p.member) + '" data-paid="1">Mark paid</button>') + "</td>" +
     '<td class="pin-cell">' + (p.pin ? '<span class="tag tag-paid">Set</span> <button class="btn btn-ghost btn-xs" type="button" data-act="resetPin" data-id="' + esc(p.id) + '" data-name="' + esc(p.member) + '">Reset</button>' : '<span class="muted">Not yet</span>') + "</td></tr>").join("") ||
-    '<tr><td colspan="6" class="missing">No players match.</td></tr>';
+    '<tr><td colspan="7" class="missing">No players match.</td></tr>';
 }
 $("regSearch").addEventListener("input", renderPlayers);
 
@@ -1578,6 +1634,8 @@ document.addEventListener("click", async e => {
   else if (a === "poll") act("poll", { answer: b.dataset.answer }, { yes: "You're in! See you on the pitch.", maybe: "Marked as maybe.", no: "Thanks for letting us know." }[b.dataset.answer], b);
   else if (a === "addMember") act("addMember", { id: b.dataset.id }, b.dataset.name + " added as a Yes.", b);
   else if (a === "leave") act("leave", null, "You've been taken off the list.", b);
+  else if (a === "setMembership") act("setMembership", { id: b.dataset.id, paid: !!b.dataset.paid }, b.dataset.name + (b.dataset.paid ? " marked as paid." : " marked as not paid."), b);
+  else if (a === "fbDone") act("feedbackDone", { id: b.dataset.id }, null, b);
   else if (a === "removePhoto") { if (b.dataset.confirm) { delete PHOTOS[b.dataset.id]; act("removePhoto", { id: b.dataset.id }, "Photo removed.", b); } else { b.dataset.confirm = "1"; b.style.color = "var(--bad)"; toast("Tap again to remove this photo."); setTimeout(() => { delete b.dataset.confirm; b.style.cssText = ""; }, 3000); } }
   else if (a === "setPaid") act("setPaid", { id: b.dataset.id, paid: !!b.dataset.paid }, null, b);
   else if (a === "removeSignup") { if (b.dataset.confirm) act("removeSignup", { id: b.dataset.id }, "Player removed.", b); else { b.dataset.confirm = "1"; b.style.borderColor = "var(--bad)"; b.style.color = "var(--bad)"; toast("Tap again to remove this player."); setTimeout(() => { delete b.dataset.confirm; b.style.cssText = ""; }, 3000); } }
@@ -2009,6 +2067,7 @@ function renderHello() {
   if (S.me.birthday) html += '<div class="bday me">' + ICON.trophy + '<p><b>Happy birthday, ' + esc(first) + '!</b> From everyone at Afrobeats FC.</p></div>';
   const others = (S.birthdays || []).filter(n => n !== S.me.display);
   if (others.length) html += '<div class="bday"><span class="cake" aria-hidden="true"></span><p>It\'s <b>' + others.map(esc).join("</b> and <b>") + '</b>\'s birthday today. Wish them well in the group!</p></div>';
+  html += membershipBanner();
   if (S.me.organiser && !S.flags.clubOpen) html += '<div class="org-note"><p>Members only see <b>Awards</b> right now. To open everything, tick <b>Show club features</b> in the Settings tab of the Google Sheet.</p></div>';
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);

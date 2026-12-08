@@ -1090,8 +1090,18 @@ function fmtDate(d, opts) {
 /* ---------- server ---------- */
 let token = store.get(TOKEN_KEY), S = null;
 async function api(action, extra) {
-  const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(Object.assign({ action, token }, extra || {})) });
-  const out = await res.json();
+  const body = JSON.stringify(Object.assign({ action, token }, extra || {})), read = action === "state" || action === "photos";
+  let out;
+  for (let tries = 0; ; tries++) {
+    try { out = await (await fetch(SCRIPT_URL, { method: "POST", body })).json(); }
+    catch (e) {
+      // No answer at all (weak signal, or the server was too busy): try reads again quietly, then explain in plain words
+      if (read && tries < 2) { await new Promise(r => setTimeout(r, 1500 * (tries + 1))); continue; }
+      throw new Error(navigator.onLine === false ? "You're offline. Check your connection and try again." : "Couldn't reach the club app. Check your signal and try again.");
+    }
+    if (out && out.busy && tries < 2) { await new Promise(r => setTimeout(r, 2000 * (tries + 1))); continue; }
+    break;
+  }
   if (out.signin) { signOut(); throw new Error(out.error); }
   if (!out.ok) throw new Error(out.error || "Something went wrong.");
   if (out.state) { S = out.state; render(); }
@@ -2097,7 +2107,7 @@ setInterval(() => {
   if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
   if (!$("review").hidden) return;
   api("state").catch(() => {});
-}, 60000);
+}, 120000);
 
 /* ---------- start ---------- */
 if (TEST_MODE) $("setupNotice").hidden = false;

@@ -1455,7 +1455,7 @@ function renderSquad() {
   $("squadCount").textContent = all.length || "";
   const rows = all.filter(p => !q || (p.name + " " + p.nickname + " " + p.position).toLowerCase().includes(q));
   $("squadBox").innerHTML = rows.map(p => '<div class="sq">' + avatar(p.id, p.name) + '<span class="sq-txt"><b>' + esc(p.name) + '</b>' +
-    (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + '<small>' + esc([p.nickname && "“" + p.nickname + "”", ({ GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" })[p.position]].filter(Boolean).join(" · ") || "\u00a0") + '</small></span>' + (S.me.organiser && PHOTOS[p.id] ? '<button type="button" class="icon-btn sq-x" data-act="removePhoto" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '\'s photo" title="Remove photo">' + ICON_X + '</button>' : "") + '</div>').join("") ||
+    (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + '<small>' + esc([p.nickname && "“" + p.nickname + "”", ({ GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" })[p.position]].filter(Boolean).join(" · ") || "\u00a0") + '</small></span>' + (S.me.organiser && /^data:/.test(PHOTOS[p.id] || "") ? '<button type="button" class="icon-btn sq-x" data-act="removePhoto" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '\'s photo" title="Remove photo">' + ICON_X + '</button>' : "") + '</div>').join("") ||
     '<p class="empty">No one matches.</p>';
 }
 $("squadSearch").addEventListener("input", renderSquad);
@@ -1480,10 +1480,10 @@ async function loadPhotos() {
   finally { photosBusy = false; }
 }
 function renderMyPhoto() {
-  const has = !!PHOTOS[S.me.id];
+  const has = !!PHOTOS[S.me.id], own = /^data:/.test(PHOTOS[S.me.id] || "");
   $("mePhoto").outerHTML = avatar(S.me.id, S.me.name, "avatar-lg").replace('<span class="avatar', '<span id="mePhoto" class="avatar');
   $("photoBtn").textContent = has ? "Change photo" : "Add a photo";
-  $("photoRemove").hidden = !has;
+  $("photoRemove").hidden = !own;
 }
 // Crop to a square and shrink on the phone, so the upload is small
 function shrinkPhoto(file) {

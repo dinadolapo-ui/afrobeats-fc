@@ -989,6 +989,14 @@ body.more-open { overflow: hidden; }
 .pf-stats div:first-child { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .pf-stats div:first-child span { color: #A8A396; }
 .pf-note { font-size: 12.5px; color: var(--muted); }
+
+/* ================= WELCOME NEW MEMBERS (Dec 2026) ================= */
+.welcome-h { margin-top: 16px; }
+.welcome-list li { grid-template-columns: 1fr auto; }
+.welcome-list li::before { display: none; }
+.welcome-done { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #146236; }
+.welcome-done a { font-weight: 600; color: var(--muted); }
+.welcome-bad { font-size: 13px; color: var(--bad); }
 </style>
 </head>
 <body>
@@ -2589,11 +2597,42 @@ function renderJoinRequests() {
     '<button type="button" class="btn btn-gold btn-sm" data-act="approveJoin" data-id="' + esc(r.id) + '">Approve</button>' +
     '<button type="button" class="icon-btn" data-act="declineJoin" data-id="' + esc(r.id) + '" aria-label="Decline ' + esc(r.name) + '">' + ICON_X + '</button></span></li>').join("") + '</ol>'
     : '<p class="empty">No requests waiting.</p>';
+  const ok = S.approvedJoins || [];
+  $("joinList").innerHTML += ok.length ? '<h3 class="sub-h welcome-h">Approved: send a WhatsApp welcome</h3><p class="muted-note">Opens WhatsApp to their number with a welcome message, the group link and the app link already written. You press send.</p>' +
+    '<ol class="plist welcome-list">' + ok.map(r => {
+      const href = welcomeHref(r);
+      const act = !href ? '<span class="welcome-bad">Number looks wrong</span>'
+        : r.welcomed ? '<span class="welcome-done">Sent ✓ <a href="' + esc(href) + '" target="_blank" rel="noopener">Send again</a></span>'
+        : '<a class="btn btn-wa btn-sm" href="' + esc(href) + '" target="_blank" rel="noopener" data-welcome="' + esc(r.id) + '">' + ICON_WA + 'Send welcome</a>';
+      return '<li><span class="nm">' + esc(r.name) + '<small>' + esc(r.phone) + '</small></span><span class="acts">' + act + '</span></li>';
+    }).join("") + '</ol>' : "";
 }
+// UK numbers: 07123 456789 / +44 7123 456789 / 0044… -> 447123456789 for wa.me
+function waNumber(phone) {
+  let d = String(phone || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2); else if (/^0\d{10}$/.test(d)) d = "44" + d.slice(1);
+  d = d.replace(/\D/g, "");
+  return /^\d{10,15}$/.test(d) ? d : "";
+}
+function welcomeHref(r) {
+  const n = waNumber(r.phone); if (!n) return "";
+  const first = String(r.name || "").trim().split(/\s+/)[0] || "there";
+  const lines = ["Hi " + first + ", welcome to Afrobeats FC! ⚽", "", "You've been approved to join the club.", ""];
+  let k = 1;
+  if (S.club.whatsapp) lines.push((k++) + ". Join the club WhatsApp group: " + S.club.whatsapp);
+  lines.push((k++) + ". Sign in to the club app with this number (" + r.phone + "): " + SITE);
+  lines.push("", "Sign up for Saturday's game in the app and you'll see the teams there too. See you on the pitch!", "", "– " + (S.me.display || S.me.name) + ", Afrobeats FC");
+  return "https://wa.me/" + n + "?text=" + encodeURIComponent(lines.join("\n"));
+}
+document.addEventListener("click", e => {
+  const w = e.target.closest("[data-welcome]"); if (!w) return;
+  const id = w.dataset.welcome;
+  setTimeout(() => api("markWelcomed", { id }).catch(() => {}), 300);
+});
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act=approveJoin],[data-act=declineJoin]"); if (!b) return;
   e.stopImmediatePropagation();
-  if (b.dataset.act === "approveJoin") act("approveJoin", { id: b.dataset.id }, "Approved. They can sign in now.", b);
+  if (b.dataset.act === "approveJoin") act("approveJoin", { id: b.dataset.id }, "Approved. Now send them a WhatsApp welcome below.", b);
   else act("declineJoin", { id: b.dataset.id }, "Request declined.", b);
 }, true);
 const JOIN_URL = location.origin + location.pathname + "#join";

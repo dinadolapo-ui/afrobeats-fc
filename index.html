@@ -944,6 +944,51 @@ body.more-open { overflow: hidden; }
 .award-pills span { background: #fff; border-color: var(--line); color: var(--ink); }
 .gate-contact a { color: var(--green); }
 .privacy svg { color: var(--green); }
+
+/* ================= SHARE, CALENDAR, PROFILES (Dec 2026) ================= */
+.btn-wa { background: #25D366; color: #0B3D20; border: 0; }
+.btn-wa:hover { background: #2EE072; }
+.btn-wa svg { width: 18px; height: 18px; }
+.share-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.share-row:empty { display: none; }
+.card > .share-row { margin-top: 0; }
+.last-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; }
+.hero-acts { margin-top: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.hero .btn-cal { background: transparent; border: 1.5px solid #5E5A50; color: var(--paper); }
+.hero .btn-cal:hover { border-color: var(--gold); }
+.hero-gcal { color: #D9D4C5; font-size: 14px; min-height: 40px; display: inline-flex; align-items: center; }
+.result { grid-template-columns: auto minmax(0, 1fr) auto; }
+.result .score, .result .who { grid-column: 2; }
+.result .score { flex-wrap: wrap; gap: 4px 10px; }
+.score .sc { white-space: nowrap; }
+#profileBody { display: grid; gap: 14px; }
+.result-wa { grid-row: 1 / span 2; grid-column: 3; display: grid; justify-items: center; gap: 2px; color: #128C4A; font-size: 11px; font-weight: 700; text-decoration: none; padding: 8px; border-radius: 10px; }
+.result-wa svg { width: 22px; height: 22px; }
+.result-wa:hover, .result-wa:focus-visible { background: #DCF5E5; }
+.fx-acts { display: flex; gap: 6px; }
+.fx-acts .icon-btn { width: 38px; height: 38px; }
+.fx-acts .icon-btn[data-cal] { color: var(--green); }
+.fx-acts .icon-btn[data-cal]:hover { color: var(--ink); border-color: var(--ink); }
+.fx-acts .icon-btn svg { width: 18px; height: 18px; }
+[data-profile] { cursor: pointer; }
+.sq[data-profile]:hover, .sq[data-profile]:focus-visible { border-color: var(--ink); }
+.team li[data-profile]:hover { background: var(--row); }
+.plist li[data-profile]:hover { border-color: var(--line-strong); }
+.psheet { position: fixed; inset: 0; z-index: 56; background: rgba(17,17,16,.55); display: flex; align-items: flex-end; justify-content: center; }
+.psheet-panel { position: relative; width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; background: var(--paper); border-radius: 18px 18px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: sheetup .25s var(--ease); }
+@media (min-width: 700px) { .psheet { align-items: center; } .psheet-panel { border-radius: 16px; } }
+.psheet-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; }
+.pf-head { display: flex; align-items: center; gap: 16px; padding-right: 44px; }
+.avatar-xl { width: 96px; height: 96px; font-size: 32px; }
+.pf-head h2 { font-size: 38px; line-height: .95; text-transform: uppercase; }
+.pf-sub { color: var(--muted); margin: 4px 0 6px; }
+.pf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pf-stats div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 4px 10px; text-align: center; display: grid; gap: 4px; align-content: start; }
+.pf-stats b { font-family: var(--display); font-weight: 800; font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pf-stats span { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.2; }
+.pf-stats div:first-child { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.pf-stats div:first-child span { color: #A8A396; }
+.pf-note { font-size: 12.5px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1070,6 +1115,7 @@ body.more-open { overflow: hidden; }
       <div id="mdLast"></div>
       <div class="grid2">
         <div class="card"><h2>Playing (Yes) <span class="count" id="mdCount"></span></h2><div id="mdPlayers"></div>
+          <div id="mdShare" class="share-row"></div>
           <p class="muted-note">Random teams are picked from this list.</p></div>
         <div class="card"><h2>Waiting list <span class="count" id="mdWaitCount"></span></h2><div id="mdWaiting"></div>
           <p class="muted-note">If someone changes to Maybe or No, the first person on the waiting list moves up automatically.</p>
@@ -1294,6 +1340,13 @@ body.more-open { overflow: hidden; }
     <h2 id="moreTitle">More</h2>
     <nav class="more-links" id="moreLinks" aria-label="More sections"></nav>
     <button class="btn btn-ghost btn-wide" type="button" id="moreSignOut">Sign out</button>
+  </div>
+</div>
+
+<div class="psheet" id="profileSheet" hidden>
+  <div class="psheet-panel" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <button type="button" class="icon-btn psheet-x" id="profileClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="profileBody"></div>
   </div>
 </div>
 
@@ -1531,6 +1584,120 @@ $("moreSheet").addEventListener("click", e => { if (e.target === $("moreSheet") 
 $("moreSignOut").addEventListener("click", () => { openMore(false); signOut(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("moreSheet").hidden) { openMore(false); $("moreBtn").focus(); } });
 
+/* ---------- WhatsApp sharing: opens WhatsApp with the message written, you pick the chat ---------- */
+const SITE = "https://afrobeatsfc.co.uk/";
+const ICON_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg>';
+const ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>';
+const waHref = text => "https://wa.me/?text=" + encodeURIComponent(text);
+const waBtn = (text, label, cls) => '<a class="btn btn-wa ' + (cls || "btn-sm") + '" href="' + esc(waHref(text)) + '" target="_blank" rel="noopener">' + ICON_WA + esc(label) + '</a>';
+const shortDate = d => fmtDate(d, { weekday: "short", day: "numeric", month: "short" });
+const whenWhere = g => [g.time && g.time + " kick-off", g.venue].filter(Boolean).join(" · ");
+function shareTeamsText() {
+  const g = S.club.game, lines = ["⚽ *Afrobeats FC teams" + (g ? " · " + shortDate(g.date) : "") + "*"];
+  if (g && whenWhere(g)) lines.push(whenWhere(g));
+  S.teams.list.forEach(t => {
+    lines.push("", (t.name === "Orange" ? "🟠" : "🔵") + " *" + t.name + "* (" + t.players.length + ")");
+    t.players.forEach((p, i) => lines.push((i + 1) + ". " + p.name + (p.position ? " (" + p.position + ")" : "")));
+  });
+  lines.push("", SITE);
+  return lines.join("\n");
+}
+function shareInText() {
+  const g = S.club.game, md = S.matchday;
+  const lines = ["⚽ *Who's in · " + shortDate(g.date) + "*"];
+  if (whenWhere(g)) lines.push(whenWhere(g));
+  lines.push("", md.players.length + " of " + g.capacity + " spots taken");
+  md.players.forEach((p, i) => lines.push((i + 1) + ". " + p.name));
+  if (md.waiting.length) { lines.push("", "*Waiting list*"); md.waiting.forEach((p, i) => lines.push((i + 1) + ". " + p.name)); }
+  lines.push("", "Say yes or no in the app: " + SITE);
+  return lines.join("\n");
+}
+function shareResultText(r) {
+  const lines = ["⚽ *Afrobeats FC result · " + shortDate(r.game) + "*", "🟠 Orange " + r.orange + "–" + r.blue + " Blue 🔵"];
+  if (r.scorers.length) lines.push("", "Scorers: " + r.scorers.map(s => s.name + (s.goals > 1 ? " ×" + s.goals : "")).join(", "));
+  lines.push("", SITE);
+  return lines.join("\n");
+}
+
+/* ---------- Add to calendar: a .ics file (iPhone, Android, Outlook) or a Google Calendar link ---------- */
+function gameEvent() {
+  const g = S && S.club.game;
+  return g ? { date: g.date, time: g.time, title: "Afrobeats FC football", venue: g.venue, uid: "game-" + g.date } : null;
+}
+function calEvent(key) {
+  if (key === "game") return gameEvent();
+  const f = (S.fixtures || []).find(x => "fx:" + x.id === key);
+  return f ? { date: f.date, time: f.time, title: "Afrobeats FC: " + f.title, venue: f.venue, uid: "fixture-" + f.id } : null;
+}
+function calTimes(ev) {
+  const pad = n => String(n).padStart(2, "0"), ymd = x => x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate());
+  const m = String(ev.time || "").match(/^(\d{1,2}):(\d{2})/);
+  if (m) {
+    const st = new Date(ev.date + "T" + pad(m[1]) + ":" + m[2] + ":00"), en = new Date(st.getTime() + 2 * 3600e3);
+    const f = x => ymd(x) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00";
+    return { allDay: false, start: f(st), end: f(en) };
+  }
+  const st = new Date(ev.date + "T12:00:00"), en = new Date(st.getTime() + 864e5);
+  return { allDay: true, start: ymd(st), end: ymd(en) };
+}
+function icsFor(ev) {
+  const t = calTimes(ev), tx = s => String(s || "").replace(/[\\;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Afrobeats FC//Club app//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    "UID:" + ev.uid + "@afrobeatsfc.co.uk", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""),
+    t.allDay ? "DTSTART;VALUE=DATE:" + t.start : "DTSTART;TZID=Europe/London:" + t.start,
+    t.allDay ? "DTEND;VALUE=DATE:" + t.end : "DTEND;TZID=Europe/London:" + t.end,
+    "SUMMARY:" + tx(ev.title), ev.venue ? "LOCATION:" + tx(ev.venue) : "", "DESCRIPTION:" + tx("Sign up and see the teams: " + SITE),
+    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:" + tx(ev.title), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n") + "\r\n";
+}
+function gcalHref(ev) {
+  if (!ev) return "#";
+  const t = calTimes(ev);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(ev.title) + "&dates=" + t.start + "/" + t.end +
+    (t.allDay ? "" : "&ctz=Europe/London") + (ev.venue ? "&location=" + encodeURIComponent(ev.venue) : "") + "&details=" + encodeURIComponent(SITE);
+}
+function addToCalendar(ev) {
+  const url = URL.createObjectURL(new Blob([icsFor(ev)], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+  a.href = url; a.download = "afrobeats-fc-" + ev.date + ".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+  toast("Opening your calendar…");
+}
+
+/* ---------- Player profiles: tap anyone in the squad, team sheet or playing list ---------- */
+const profAttr = (id, name) => id ? ' data-profile="' + esc(id) + '" role="button" tabindex="0" aria-label="' + esc(name) + ': see profile"' : "";
+let profileFrom = null;
+function openProfile(id) {
+  const p = (S && S.squad || []).find(x => String(x.id) === String(id)); if (!p) return;
+  const st = p.stats || { games: 0, goals: 0, assists: 0, motm: 0 };
+  const POS = { GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" };
+  $("profileBody").innerHTML = '<div class="pf-head">' + avatar(p.id, p.name, "avatar-xl") + '<div><h2 id="profileTitle">' + esc(p.name) + '</h2>' +
+    '<p class="pf-sub">' + esc([p.nickname && "“" + p.nickname + "”", POS[p.position]].filter(Boolean).join(" · ") || "Afrobeats FC") + '</p>' +
+    (p.organiser ? '<span class="tag tag-paid">Organiser</span>' : "") + '</div></div>' +
+    '<p class="sec-label">This season</p><div class="pf-stats">' +
+    [["Games", st.games], ["Goals", st.goals], ["Assists", st.assists], ["Man of the Match", st.motm]].map(x => '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join("") + '</div>' +
+    '<p class="pf-note">A game counts when the player said Yes and the result was recorded. Man of the Match counts once voting for that game has closed.</p>';
+  profileFrom = document.activeElement;
+  $("profileSheet").hidden = false; document.body.classList.add("more-open"); $("profileClose").focus();
+}
+function closeProfile() {
+  if ($("profileSheet").hidden) return;
+  $("profileSheet").hidden = true; document.body.classList.remove("more-open");
+  if (profileFrom && profileFrom.focus) profileFrom.focus();
+}
+$("profileClose").addEventListener("click", closeProfile);
+$("profileSheet").addEventListener("click", e => { if (e.target === $("profileSheet")) closeProfile(); });
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-cal]");
+  if (c) { const ev = calEvent(c.dataset.cal); if (ev) addToCalendar(ev); return; }
+  const p = e.target.closest("[data-profile]");
+  if (p && !e.target.closest("button, a, input")) openProfile(p.dataset.profile);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeProfile();
+  else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-profile][role=button]")) { e.preventDefault(); openProfile(e.target.dataset.profile); }
+});
+window.addEventListener("hashchange", closeProfile);
+
 /* ---------- render everything from the latest state ---------- */
 function render() {
   if (!S) return;
@@ -1571,6 +1738,7 @@ function renderMatchday() {
           '<p class="poll-q">Are you playing?' + (n >= cap && !yes ? ' <span class="muted">Spots are full: Yes puts you on the waiting list.</span>' : "") + '</p>' +
           '<div class="poll-opts">' + opt("yes", "Yes", yes, n + md.waiting.length) + opt("maybe", "Maybe", my === "maybe", maybeN) + opt("no", "No", my === "no", noN) + '</div>' +
           '<p class="hero-note">' + esc([g.fee && g.fee + " on the day", "Change your answer any time before the game"].filter(Boolean).join(" · ")) + '</p>' +
+          '<div class="hero-acts"><button type="button" class="btn btn-sm btn-cal" data-cal="game">' + ICON_CAL + 'Add to calendar</button><a class="hero-gcal" href="' + esc(gcalHref(gameEvent())) + '" target="_blank" rel="noopener">Google Calendar</a></div>' +
         '</div>' +
       '</div>';
   }
@@ -1586,7 +1754,8 @@ function renderMatchday() {
   $("mdLast").innerHTML = last ? '<div class="last"><p class="sec-label">Last result · ' + esc(fmtDate(last.game, { weekday: "short", day: "numeric", month: "short" })) + '</p>' +
     '<div class="last-score"><span class="lsd o"><i></i>Orange</span><b>' + last.orange + '–' + last.blue + '</b><span class="lsd b"><i></i>Blue</span></div>' +
     (last.scorers.length ? '<p class="last-who">Scorers: ' + last.scorers.map(s => esc(s.name) + (s.goals > 1 ? " ×" + s.goals : "")).join(", ") + '</p>' : "") +
-    '<a class="last-link" href="#season">Results and stats ›</a></div>' : "";
+    '<div class="last-acts"><a class="last-link" href="#season">Results and stats ›</a>' + waBtn(shareResultText(last), "Share result") + '</div></div>' : "";
+  $("mdShare").innerHTML = g && md.players.length ? waBtn(shareInText(), "Share the list on WhatsApp") : "";
   renderAddList();
   if (g && !gameFormDirty) { $("gDate").value = g.date; $("gTime").value = g.time; $("gVenue").value = g.venue; $("gFee").value = g.fee; $("gCap").value = g.capacity; }
 }
@@ -1609,7 +1778,7 @@ function playerList(list, empty) {
   if (!list.length) return '<p class="empty">' + empty + '</p>';
   const org = S.me.organiser;
   return '<ol class="plist">' + list.map(p =>
-    '<li class="' + (p.mine ? "me" : "") + '"><span class="nm">' + esc(p.name) + (p.guest ? "<small>guest</small>" : "") + (p.mine ? "<small>you</small>" : "") + '</span><span class="acts">' +
+    '<li class="' + (p.mine ? "me" : "") + '"' + (p.mid ? ' data-profile="' + esc(p.mid) + '"' : "") + '><span class="nm">' + esc(p.name) + (p.guest ? "<small>guest</small>" : "") + (p.mine ? "<small>you</small>" : "") + '</span><span class="acts">' +
       (org ? '<button type="button" class="tag ' + (p.paid ? "tag-paid" : "tag-unpaid") + '" data-act="setPaid" data-id="' + esc(p.id) + '" data-paid="' + (p.paid ? "" : "1") + '" aria-label="Mark ' + esc(p.name) + (p.paid ? ' unpaid' : ' paid') + '">' + (p.paid ? "Paid" : "Unpaid") + '</button>'
            + '<button type="button" class="icon-btn" data-act="removeSignup" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '">' + ICON_X + '</button>'
            : (p.paid ? '<span class="tag tag-paid">Paid</span>' : "")) +
@@ -1639,8 +1808,8 @@ function renderTeams() {
   const posName = { GK: "GK", DEF: "DEF", MID: "MID", ATT: "ATT" };
   $("teamsBox").innerHTML = '<div class="teams">' + t.list.map(team =>
     '<div class="team ' + team.name.toLowerCase() + '"><div class="team-head">' + esc(team.name) + ' bibs<span class="n">' + team.players.length + ' players</span></div><ol>' +
-      team.players.map(p => '<li>' + avatar(p.mid, p.name, "avatar-sm") + esc(p.name) + (p.position ? '<span class="pos">' + posName[p.position] + '</span>' : "") + '</li>').join("") +
-    '</ol></div>').join("") + '</div>';
+      team.players.map(p => '<li' + profAttr(p.mid, p.name) + '>' + avatar(p.mid, p.name, "avatar-sm") + esc(p.name) + (p.position ? '<span class="pos">' + posName[p.position] + '</span>' : "") + '</li>').join("") +
+    '</ol></div>').join("") + '</div>' + '<div class="share-row">' + waBtn(shareTeamsText(), "Share teams on WhatsApp", " ") + '</div>';
 }
 
 /* ---------- season ---------- */
@@ -1651,7 +1820,7 @@ function renderSeason() {
   $("resultsBox").innerHTML = se.results.length ? '<div class="form-grid">' + se.results.map(r =>
     '<div class="result"><div class="d">' + esc(fmtDate(r.game, { month: "short" })) + '<b>' + esc(fmtDate(r.game, { day: "numeric" })) + '</b></div>' +
     '<div class="score"><span class="dot-o"></span>Orange <span class="sc">' + r.orange + '–' + r.blue + '</span> Blue <span class="dot-b"></span></div>' +
-    '<div class="who">' + (r.scorers.length ? r.scorers.map(s => esc(s.name) + (s.goals > 1 ? " ×" + s.goals : "")).join(", ") : "No scorers recorded") + '</div></div>').join("") + '</div>'
+    '<div class="who">' + (r.scorers.length ? r.scorers.map(s => esc(s.name) + (s.goals > 1 ? " ×" + s.goals : "")).join(", ") : "No scorers recorded") + '</div><a class="result-wa" href="' + esc(waHref(shareResultText(r))) + '" target="_blank" rel="noopener" aria-label="Share this result on WhatsApp">' + ICON_WA + '<span>Share</span></a></div>').join("") + '</div>'
     : '<p class="empty">No results yet.</p>';
   const list = se.leaders[board] || [], max = list.length ? list[0].n : 1;
   $("boardBox").innerHTML = list.length ? '<ol class="board">' + list.map((x, i) =>
@@ -1776,14 +1945,14 @@ function renderClub() {
   $("fixturesBox").innerHTML = fx.length ? '<div class="form-grid">' + fx.map(f =>
     '<div class="fixture"><div class="d"><span>' + esc(fmtDate(f.date, { month: "short" })) + '</span><b>' + esc(fmtDate(f.date, { day: "numeric" })) + '</b></div>' +
     '<div><div class="t">' + esc(f.title) + '</div><div class="m">' + esc([fmtDate(f.date, { weekday: "long" }), f.time, f.venue].filter(Boolean).join(" · ")) + '</div></div>' +
-    (S.me.organiser ? '<button type="button" class="icon-btn" data-act="removeFixture" data-id="' + esc(f.id) + '" aria-label="Remove ' + esc(f.title) + '">' + ICON_X + '</button>' : "<span></span>") + '</div>').join("") + '</div>'
+    '<span class="fx-acts"><button type="button" class="icon-btn" data-cal="fx:' + esc(f.id) + '" aria-label="Add ' + esc(f.title) + ' to your calendar">' + ICON_CAL + '</button>' + (S.me.organiser ? '<button type="button" class="icon-btn" data-act="removeFixture" data-id="' + esc(f.id) + '" aria-label="Remove ' + esc(f.title) + '">' + ICON_X + '</button>' : "") + '</span>' + '</div>').join("") + '</div>'
     : '<p class="empty">No fixtures coming up.</p>';
 }
 function renderSquad() {
   const all = S.squad || [], q = clean($("squadSearch").value).toLowerCase();
   $("squadCount").textContent = all.length || "";
   const rows = all.filter(p => !q || (p.name + " " + p.nickname + " " + p.position).toLowerCase().includes(q));
-  $("squadBox").innerHTML = rows.map(p => '<div class="sq">' + avatar(p.id, p.name) + '<span class="sq-txt"><b>' + esc(p.name) + '</b>' +
+  $("squadBox").innerHTML = rows.map(p => '<div class="sq"' + profAttr(p.id, p.name) + '>' + avatar(p.id, p.name) + '<span class="sq-txt"><b>' + esc(p.name) + '</b>' +
     (p.organiser ? ' <span class="tag tag-paid">Organiser</span>' : "") + '<small>' + esc([p.nickname && "“" + p.nickname + "”", ({ GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", ATT: "Attacker" })[p.position]].filter(Boolean).join(" · ") || "\u00a0") + '</small></span>' + (S.me.organiser && /^data:/.test(PHOTOS[p.id] || "") ? '<button type="button" class="icon-btn sq-x" data-act="removePhoto" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '\'s photo" title="Remove photo">' + ICON_X + '</button>' : "") + '</div>').join("") ||
     '<p class="empty">No one matches.</p>';
 }

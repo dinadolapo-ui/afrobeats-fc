@@ -670,6 +670,7 @@ body.rv-open { overflow: hidden; }
 .contact-txt { display: grid; gap: 2px; min-width: 0; }
 .contact-txt b { overflow-wrap: anywhere; }
 .contact-txt small { color: var(--muted); font-size: 13px; }
+.wa-row .contact-ico { background: rgba(37,211,102,.14); color: #25d366; }
 .gate-contact { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
 .gate-contact a { color: var(--gold); }
 .about-contact { margin-top: 26px; }
@@ -934,10 +935,16 @@ body.rv-open { overflow: hidden; }
     <section class="view" id="v-club" aria-labelledby="h-club">
       <header class="view-head"><p class="eyebrow">Club</p><h1 id="h-club">Notices &amp; fixtures</h1></header>
       <div id="noticeBox"></div>
+      <div id="waBox"></div>
       <form class="card org-only" id="noticeForm" hidden novalidate>
         <h2>Pinned notice</h2>
         <textarea class="input" id="noticeText" maxlength="600" aria-label="Pinned notice" placeholder="e.g. Bring both bibs on Saturday."></textarea>
         <div class="row"><button class="btn btn-gold btn-sm" type="submit">Save notice</button><span class="muted-note">Leave empty to remove it.</span></div>
+      </form>
+      <form class="card org-only" id="waForm" hidden novalidate>
+        <h2>WhatsApp group link</h2>
+        <input class="input" id="waLink" type="url" inputmode="url" autocomplete="off" placeholder="https://chat.whatsapp.com/…" aria-label="WhatsApp group invite link">
+        <div class="row"><button class="btn btn-gold btn-sm" type="submit">Save link</button><span class="muted-note">Only signed-in members see it. If the link leaks, reset it in WhatsApp and paste the new one here. Leave empty to hide the button.</span></div>
       </form>
       <div class="card"><h2>Upcoming fixtures</h2><div id="fixturesBox"></div></div>
       <div class="card"><h2>The squad <span class="count" id="squadCount"></span></h2><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" type="search" id="squadSearch" placeholder="Search the squad" aria-label="Search the squad"></div><div class="squad" id="squadBox"></div></div>
@@ -1475,6 +1482,8 @@ $("noticeText").addEventListener("input", () => noticeDirty = true);
 function renderClub() {
   $("noticeBox").innerHTML = S.club.notice ? '<div class="card notice-card"><h2>Pinned notice</h2><p class="notice-text">' + esc(S.club.notice) + '</p></div>' : "";
   if (!noticeDirty) $("noticeText").value = S.club.notice;
+  $("waBox").innerHTML = S.club.whatsapp ? '<div class="card contact-card"><h2>Club WhatsApp group</h2><a class="contact-row wa-row" href="' + esc(S.club.whatsapp) + '" target="_blank" rel="noopener"><span class="contact-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 10h6M9 14h4"/></svg></span><span class="contact-txt"><b>Join the ABFC WhatsApp group</b><small>Match news, teams and banter. Please keep this link inside the club.</small></span></a></div>' : "";
+  if (!waDirty) $("waLink").value = S.club.whatsapp || "";
   const today = new Date().toISOString().slice(0, 10);
   const fx = S.fixtures.filter(f => f.date >= today);
   $("fixturesBox").innerHTML = fx.length ? '<div class="form-grid">' + fx.map(f =>
@@ -1585,6 +1594,9 @@ $("photoRemove").addEventListener("click", async e => {
   if (await act("setPhoto", { photo: "" }, "Photo removed.", e.currentTarget)) { delete PHOTOS[S.me.id]; photosSig = null; renderSquad(); renderTeams(); renderMyPhoto(); }
 });
 $("noticeForm").addEventListener("submit", async e => { e.preventDefault(); if (await act("setNotice", { text: $("noticeText").value }, "Notice saved.", e.submitter)) noticeDirty = false; });
+var waDirty = false;
+$("waLink").addEventListener("input", () => waDirty = true);
+$("waForm").addEventListener("submit", async e => { e.preventDefault(); if (await act("setWhatsapp", { link: $("waLink").value }, "WhatsApp link saved.", e.submitter)) waDirty = false; });
 $("fixtureForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (await act("addFixture", { fixture: { title: $("fTitle").value, venue: $("fVenue").value, date: $("fDate").value, time: $("fTime").value } }, "Fixture added.", e.submitter))

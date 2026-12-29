@@ -997,6 +997,21 @@ body.more-open { overflow: hidden; }
 .welcome-done { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #146236; }
 .welcome-done a { font-weight: 600; color: var(--muted); }
 .welcome-bad { font-size: 13px; color: var(--bad); }
+
+/* ================= CARDS + PLAYED LIST (Dec 2026) ================= */
+#resultForm .scorer-head { display: none; }
+.stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 0; }
+.stat-row .nm { grid-column: 1 / -1; }
+.sc { display: grid; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.sc .input { padding: 8px 4px; font-size: 16px; text-align: center; }
+.sc-yellow span::before, .sc-red span::before, .cc::before { content: ""; display: inline-block; width: 8px; height: 11px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.sc-yellow span::before, .cc.y::before { background: #F2C200; }
+.sc-red span::before, .cc.r::before { background: var(--red); }
+.scorer-row { grid-template-columns: repeat(4, minmax(0, 1fr)) 36px; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.scorer-row > .input:first-child { grid-column: 1 / -1; }
+.scorer-row .icon-btn { align-self: end; }
+.board .v .cc { font-family: var(--body); font-size: 15px; font-weight: 700; margin-left: 8px; }
+.pf-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 </style>
 </head>
 <body>
@@ -1181,6 +1196,7 @@ body.more-open { overflow: hidden; }
           <div class="board-tabs" role="tablist" id="boardTabs">
             <button type="button" class="on" data-board="goals">Goals</button>
             <button type="button" data-board="assists">Assists</button>
+            <button type="button" data-board="cards">Cards</button>
           </div>
           <div id="boardBox"></div>
         </div>
@@ -1195,8 +1211,8 @@ body.more-open { overflow: hidden; }
             <div class="field" style="flex:1"><label for="rBlue"><span class="dot-b"></span> Blue</label><input class="input" type="number" min="0" id="rBlue" value="0"></div>
           </div>
         </div>
-        <h3 class="sub-h">Goals and assists</h3>
-        <p class="muted-note">Every member from the Google Sheet is listed. Fill in goals and assists for whoever scored or set one up; leave everyone else at 0.</p>
+        <h3 class="sub-h">Goals, assists and cards</h3>
+        <p class="muted-note" id="statNote">Fill in whoever scored, set one up or was booked; leave everyone else at 0.</p>
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" type="search" id="statSearch" placeholder="Find a player" aria-label="Find a player"></div>
         <div class="scorer-head"><span>Player</span><span>Goals</span><span>Assists</span></div>
         <div id="statRows" class="stat-list"></div>
@@ -1684,7 +1700,7 @@ function openProfile(id) {
     '<p class="pf-sub">' + esc([p.nickname && "“" + p.nickname + "”", POS[p.position]].filter(Boolean).join(" · ") || "Afrobeats FC") + '</p>' +
     (p.organiser ? '<span class="tag tag-paid">Organiser</span>' : "") + '</div></div>' +
     '<p class="sec-label">This season</p><div class="pf-stats">' +
-    [["Games", st.games], ["Goals", st.goals], ["Assists", st.assists], ["Man of the Match", st.motm]].map(x => '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join("") + '</div>' +
+    [["Games", st.games], ["Goals", st.goals], ["Assists", st.assists], ["Man of the Match", st.motm], ["Yellow cards", st.yellow || 0], ["Red cards", st.red || 0]].map(x => '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join("") + '</div>' +
     '<p class="pf-note">A game counts when the player said Yes and the result was recorded. Man of the Match counts once voting for that game has closed.</p>';
   profileFrom = document.activeElement;
   $("profileSheet").hidden = false; document.body.classList.add("more-open"); $("profileClose").focus();
@@ -1834,7 +1850,7 @@ function renderSeason() {
     : '<p class="empty">No results yet.</p>';
   const list = se.leaders[board] || [], max = list.length ? list[0].n : 1;
   $("boardBox").innerHTML = list.length ? '<ol class="board">' + list.map((x, i) =>
-    '<li><span class="bar" style="width:' + (x.n / max * 100) + '%"></span><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(x.name) + '</span><span class="v">' + x.n + '</span></li>').join("") + '</ol>'
+    '<li><span class="bar" style="width:' + (x.n / max * 100) + '%"></span><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(x.name) + '</span><span class="v">' + (board === "cards" ? (x.yellow ? '<span class="cc y">' + x.yellow + '</span>' : "") + (x.red ? '<span class="cc r">' + x.red + '</span>' : "") : x.n) + '</span></li>').join("") + '</ol>'
     : '<p class="empty">Nothing recorded yet.</p>';
   document.querySelectorAll("#boardTabs button").forEach(b => b.classList.toggle("on", b.dataset.board === board));
   renderMotm();
@@ -1871,23 +1887,27 @@ let resultFormDirty = false;
 function buildStatRows() {
   if (!S.me.organiser || !S.register.all) return;
   const names = [...new Set(S.register.all.map(p => p.member))].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
-  $("statRows").innerHTML = names.map((n, i) => '<div class="stat-row" data-name="' + esc(n.toLowerCase()) + '"><span class="nm">' + esc(n) + '</span>' +
-    '<input class="input" type="number" min="0" max="20" inputmode="numeric" value="0" data-name="' + esc(n) + '" data-k="goals" aria-label="Goals for ' + esc(n) + '">' +
-    '<input class="input" type="number" min="0" max="20" inputmode="numeric" value="0" data-name="' + esc(n) + '" data-k="assists" aria-label="Assists for ' + esc(n) + '"></div>').join("");
+  const box = (n, k, label, max) => '<label class="sc sc-' + k + '"><span>' + label + '</span><input class="input" type="number" min="0" max="' + max + '" inputmode="numeric" value="0" data-name="' + esc(n) + '" data-k="' + k + '" aria-label="' + label + ' for ' + esc(n) + '"></label>';
+  $("statRows").innerHTML = names.map(n => '<div class="stat-row" data-name="' + esc(n.toLowerCase()) + '" data-full="' + esc(n) + '"><span class="nm">' + esc(n) + '</span>' +
+    box(n, "goals", "Goals", 20) + box(n, "assists", "Assists", 20) + box(n, "yellow", "Yellow", 2) + box(n, "red", "Red", 1) + '</div>').join("");
   filterStats();
 }
 function filterStats() {
-  const q = clean($("statSearch").value).toLowerCase();
+  const q = clean($("statSearch").value).toLowerCase(), d = $("rDate").value;
+  const list = (S.playedBy || {})[d], played = list && list.length ? new Set(list) : null;
   document.querySelectorAll("#statRows .stat-row").forEach(r => {
     const has = [...r.querySelectorAll("input")].some(i => Number(i.value) > 0);
-    r.hidden = !!q && !r.dataset.name.includes(q) && !has; r.classList.toggle("has", has);
+    r.hidden = !has && (q ? !r.dataset.name.includes(q) : !!played && !played.has(r.dataset.full)); r.classList.toggle("has", has);
   });
+  $("statNote").textContent = played && !q ? "Showing the " + played.size + " who played on " + shortDate(d) + ". Search above to add anyone else."
+    : "Fill in whoever scored, set one up or was booked; leave everyone else at 0.";
 }
 $("statSearch").addEventListener("input", filterStats);
+$("rDate").addEventListener("change", filterStats);
 $("statRows").addEventListener("input", filterStats);
 function addScorerRow() {
   const r = document.createElement("div"); r.className = "scorer-row";
-  r.innerHTML = '<input class="input" placeholder="Guest\'s name" aria-label="Guest"><input class="input" type="number" min="0" value="0" aria-label="Goals"><input class="input" type="number" min="0" value="0" aria-label="Assists"><button type="button" class="icon-btn" aria-label="Remove row">' + ICON_X + '</button>';
+  r.innerHTML = '<input class="input" placeholder="Guest\'s name" aria-label="Guest">' + [["Goals", 20], ["Assists", 20], ["Yellow", 2], ["Red", 1]].map(x => '<label class="sc sc-' + x[0].toLowerCase() + '"><span>' + x[0] + '</span><input class="input" type="number" min="0" max="' + x[1] + '" value="0"></label>').join("") + '<button type="button" class="icon-btn" aria-label="Remove row">' + ICON_X + '</button>';
   r.querySelector("button").onclick = () => r.remove();
   $("scorerRows").appendChild(r);
 }
@@ -1896,9 +1916,9 @@ $("resultForm").addEventListener("input", () => resultFormDirty = true);
 $("resultForm").addEventListener("submit", async e => {
   e.preventDefault();
   const byName = {};
-  document.querySelectorAll("#statRows input").forEach(i => { const n = i.dataset.name; byName[n] = byName[n] || { name: n, goals: 0, assists: 0 }; byName[n][i.dataset.k] = Number(i.value) || 0; });
-  const scorers = Object.values(byName).filter(x => x.goals > 0 || x.assists > 0)
-    .concat([...$("scorerRows").children].map(r => { const i = r.querySelectorAll("input"); return { name: i[0].value, goals: i[1].value, assists: i[2].value }; }).filter(s => clean(s.name)));
+  document.querySelectorAll("#statRows input").forEach(i => { const n = i.dataset.name; byName[n] = byName[n] || { name: n, goals: 0, assists: 0, yellow: 0, red: 0 }; byName[n][i.dataset.k] = Number(i.value) || 0; });
+  const scorers = Object.values(byName).filter(x => x.goals > 0 || x.assists > 0 || x.yellow > 0 || x.red > 0)
+    .concat([...$("scorerRows").children].map(r => { const i = r.querySelectorAll("input"); return { name: i[0].value, goals: i[1].value, assists: i[2].value, yellow: i[3].value, red: i[4].value }; }).filter(s => clean(s.name)));
   const ok = await act("recordResult", { result: { game: $("rDate").value, orange: $("rOrange").value, blue: $("rBlue").value, scorers } }, "Result saved. Man of the Match voting is open.", e.submitter);
   if (ok) { resultFormDirty = false; $("scorerRows").innerHTML = ""; $("statSearch").value = ""; $("rOrange").value = 0; $("rBlue").value = 0; buildStatRows(); renderSeason(); }
 });

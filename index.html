@@ -1150,7 +1150,9 @@ body.more-open { overflow: hidden; }
             <div class="field"><label for="gVenue">Venue</label><input class="input" id="gVenue" placeholder="Botanic Park" maxlength="80"></div>
             <div class="field"><label for="gFee">Fee</label><input class="input" id="gFee" placeholder="£5" maxlength="20"></div>
             <div class="field"><label for="gCap">Spots</label><input class="input" type="number" id="gCap" min="2" max="60" value="36"></div>
+            <div class="field"><label for="gRepeat">Repeat every Saturday until</label><input class="input" type="date" id="gRepeat"></div>
           </div>
+          <p class="muted-note">Leave "Repeat" empty for a one-off game. With a date, the app sets up the next Saturday every Sunday morning with the same kick-off, venue, fee and spots, until that date.</p>
           <button class="btn btn-gold" type="submit">Save and open the poll</button>
         </form>
       </div>
@@ -1641,7 +1643,7 @@ function calTimes(ev) {
   const pad = n => String(n).padStart(2, "0"), ymd = x => x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate());
   const m = String(ev.time || "").match(/^(\d{1,2}):(\d{2})/);
   if (m) {
-    const st = new Date(ev.date + "T" + pad(m[1]) + ":" + m[2] + ":00"), en = new Date(st.getTime() + 2 * 3600e3);
+    const st = new Date(ev.date + "T" + pad(m[1]) + ":" + m[2] + ":00"), en = new Date(st.getTime() + 3.25 * 3600e3);
     const f = x => ymd(x) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00";
     return { allDay: false, start: f(st), end: f(en) };
   }
@@ -1745,7 +1747,7 @@ function renderMatchday() {
           '<div class="hero-spots" aria-hidden="true" style="--cols:' + Math.min(18, Math.ceil(cells / 2)) + '">' + Array.from({ length: cells }, (_, i) => '<i' + (i < n ? ' class="on"' : "") + '></i>').join("") + '</div>' +
           '<p class="poll-q">Are you playing?' + (n >= cap && !yes ? ' <span class="muted">Spots are full: Yes puts you on the waiting list.</span>' : "") + '</p>' +
           '<div class="poll-opts">' + opt("yes", "Yes", yes, n + md.waiting.length) + opt("maybe", "Maybe", my === "maybe", maybeN) + opt("no", "No", my === "no", noN) + '</div>' +
-          '<p class="hero-note">' + esc([g.fee && g.fee + " on the day", "Change your answer any time before the game"].filter(Boolean).join(" · ")) + '</p>' +
+          '<p class="hero-note">' + esc([g.fee && "Fee: " + g.fee, S.club.repeatUntil && "Every Saturday until " + fmtDate(S.club.repeatUntil, { day: "numeric", month: "short" }), "Change your answer any time before the game"].filter(Boolean).join(" · ")) + '</p>' +
           '<div class="hero-acts"><button type="button" class="btn btn-sm btn-cal" data-cal="game">' + ICON_CAL + 'Add to calendar</button><a class="hero-gcal" href="' + esc(gcalHref(gameEvent())) + '" target="_blank" rel="noopener">Google Calendar</a></div>' +
         '</div>' +
       '</div>';
@@ -1765,7 +1767,7 @@ function renderMatchday() {
     '<div class="last-acts"><a class="last-link" href="#season">Results and stats ›</a>' + waBtn(shareResultText(last), "Share result") + '</div></div>' : "";
   $("mdShare").innerHTML = g && md.players.length ? waBtn(shareInText(), "Share the list on WhatsApp") : "";
   renderAddList();
-  if (g && !gameFormDirty) { $("gDate").value = g.date; $("gTime").value = g.time; $("gVenue").value = g.venue; $("gFee").value = g.fee; $("gCap").value = g.capacity; }
+  if (g && !gameFormDirty) { $("gDate").value = g.date; $("gTime").value = g.time; $("gVenue").value = g.venue; $("gFee").value = g.fee; $("gCap").value = g.capacity; $("gRepeat").value = S.club.repeatUntil || ""; }
 }
 function nameChips(list, empty) {
   return list.length ? '<p class="chips">' + list.map(p => '<span class="chip' + (p.mine ? " me" : "") + '">' + esc(p.name) + '</span>').join("") + '</p>' : '<p class="empty">' + empty + '</p>';
@@ -1793,10 +1795,10 @@ function playerList(list, empty) {
     '</span></li>').join("") + '</ol>';
 }
 let gameFormDirty = false;
-["gDate", "gTime", "gVenue", "gFee", "gCap"].forEach(id => $(id).addEventListener("input", () => gameFormDirty = true));
+["gDate", "gTime", "gVenue", "gFee", "gCap", "gRepeat"].forEach(id => $(id).addEventListener("input", () => gameFormDirty = true));
 $("gameForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const ok = await act("newGame", { game: { date: $("gDate").value, time: $("gTime").value, venue: $("gVenue").value, fee: $("gFee").value, capacity: $("gCap").value } }, "Next game saved. Sign-ups are open.", e.submitter);
+  const ok = await act("newGame", { game: { date: $("gDate").value, time: $("gTime").value, venue: $("gVenue").value, fee: $("gFee").value, capacity: $("gCap").value, repeatUntil: $("gRepeat").value } }, "Next game saved. Sign-ups are open.", e.submitter);
   if (ok) gameFormDirty = false;
 });
 $("guestForm").addEventListener("submit", async e => {
@@ -1837,7 +1839,8 @@ function renderSeason() {
   document.querySelectorAll("#boardTabs button").forEach(b => b.classList.toggle("on", b.dataset.board === board));
   renderMotm();
   if (!resultFormDirty) {
-    $("rDate").value = (S.club.game && S.club.game.date) || "";
+    const gd = (S.club.game && S.club.game.date) || "";
+    $("rDate").value = gd && gd > new Date().toISOString().slice(0, 10) && S.club.prevDate ? S.club.prevDate : gd;
     buildStatRows();
   }
   const dl = $("playerNames") || Object.assign(document.body.appendChild(document.createElement("datalist")), { id: "playerNames" });
